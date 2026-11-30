@@ -1,18 +1,67 @@
 import { test, expect } from '@playwright/test';
 
-test('has title', async ({ page }) => {
-  await page.goto('https://playwright.dev/');
+const todoItems = [
+  'Buy milk',
+  'Write Playwright tests',
+  'Review HTML report',
+  'Commit changes to Git',
+];
 
-  // Expect a title "to contain" a substring.
-  await expect(page).toHaveTitle(/Playwright/);
+const searchKeywords = [
+  { keyword: 'locators', expectedHeading: 'Locators' },
+  { keyword: 'assertions', expectedHeading: 'Assertions' },
+  { keyword: 'codegen', expectedHeading: 'Test generator' },
+];
+
+test.describe('TodoMVC demo cases', () => {
+  test('can add and toggle multiple todo items', async ({ page }) => {
+    await page.goto('https://demo.playwright.dev/todomvc/');
+
+    const input = page.getByPlaceholder('What needs to be done?');
+
+    for (const item of todoItems) {
+      await input.fill(item);
+      await input.press('Enter');
+    }
+
+    await expect(page.getByTestId('todo-title')).toHaveCount(todoItems.length);
+
+    for (let i = 0; i < todoItems.length; i++) {
+      await expect(page.getByTestId('todo-title').nth(i)).toHaveText(todoItems[i]);
+    }
+
+    const firstToggle = page.getByRole('listitem').first().getByRole('checkbox');
+    await firstToggle.check();
+    await expect(firstToggle).toBeChecked();
+  });
+
+  test('can delete a todo item', async ({ page }) => {
+    await page.goto('https://demo.playwright.dev/todomvc/');
+
+    const input = page.getByPlaceholder('What needs to be done?');
+    await input.fill('Temporary task');
+    await input.press('Enter');
+
+    const item = page.getByTestId('todo-item').first();
+    await item.hover();
+    await item.getByRole('button', { name: 'Delete' }).click();
+
+    await expect(page.getByTestId('todo-title')).toHaveCount(0);
+  });
 });
 
-test('get started link', async ({ page }) => {
-  await page.goto('https://playwright.dev/');
+for (const { keyword, expectedHeading } of searchKeywords) {
+  test(`search docs for "${keyword}"`, async ({ page }) => {
+    await page.goto('https://playwright.dev/');
 
-  // Click the get started link.
-  await page.getByRole('link', { name: 'Get started' }).click();
+    await page.getByRole('button', { name: 'Search' }).click();
+    const searchBox = page.getByRole('searchbox', { name: 'Search' });
+    await searchBox.fill(keyword);
 
-  // Expects page to have a heading with the name of Installation.
-  await expect(page.getByRole('heading', { name: 'Installation' })).toBeVisible();
-});
+    const hit = page.getByRole('link', { name: new RegExp(expectedHeading, 'i') }).first();
+    await expect(hit).toBeVisible();
+    await hit.click();
+
+    await expect(page.locator('h1')).toContainText(new RegExp(expectedHeading, 'i'));
+  });
+}
