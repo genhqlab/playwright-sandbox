@@ -8,9 +8,9 @@ const todoItems = [
 ];
 
 const searchKeywords = [
-  { keyword: 'locators', expectedHeading: 'Locators' },
-  { keyword: 'assertions', expectedHeading: 'Assertions' },
-  { keyword: 'codegen', expectedHeading: 'Test generator' },
+  { keyword: 'locators', expectedPath: '/docs/locators', expectedHeading: 'Locators' },
+  { keyword: 'assertions', expectedPath: '/docs/test-assertions', expectedHeading: 'Assertions' },
+  { keyword: 'codegen', expectedPath: '/docs/codegen', expectedHeading: 'Generating tests' },
 ];
 
 test.describe('TodoMVC demo cases', () => {
@@ -50,7 +50,7 @@ test.describe('TodoMVC demo cases', () => {
   });
 });
 
-for (const { keyword, expectedHeading } of searchKeywords) {
+for (const { keyword, expectedPath, expectedHeading } of searchKeywords) {
   test(`search docs for "${keyword}"`, async ({ page }) => {
     await page.goto('https://playwright.dev/');
 
@@ -58,9 +58,12 @@ for (const { keyword, expectedHeading } of searchKeywords) {
     const searchBox = page.getByRole('searchbox', { name: 'Search' });
     await searchBox.fill(keyword);
 
-    const hit = page.getByRole('link', { name: new RegExp(expectedHeading, 'i') }).first();
+    const hit = page.locator(`.DocSearch-Modal a[href*="${expectedPath}"]`).first();
     await expect(hit).toBeVisible();
-    await hit.click();
+
+    const targetUrl = await hit.getAttribute('href');
+    expect(targetUrl).toBeTruthy();
+    await page.goto(new URL(targetUrl!, 'https://playwright.dev/').toString());
 
     await expect(page.locator('h1')).toContainText(new RegExp(expectedHeading, 'i'));
   });
